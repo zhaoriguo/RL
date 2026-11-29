@@ -1,0 +1,96 @@
+\input{layout}
+\hypersetup{pdftitle={Supplementary material: Preferential Bayesian Optimization with Reusable Alternatives}}
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\theequation}{S\arabic{equation}}
+\begin{document}
+\heading{Supplementary material}{\papername}
+\noindent This supplement gives the decision-gain derivation, implementation settings, experimental units, and outcome-dependent sensitivity analyses. All reported prices are interaction units. Estimated utilities and regret are expressed in the scale of each task.
+
+\section{Decision gain and local safeguards}
+Under the fitted Gaussian posterior, let $D=f(a)-f(b)$ and $P(Y=1\mid f,q)=\sigma(D)$. For a possible recommendation $x$, the weighted mean following a win is
+\[
+ P(Y=1\mid q)\E[f(x)\mid Y=1,q]=\E[f(x)\sigma(D)].
+\]
+For $\mathrm{Var}(D)>0$, regress $f(x)$ on $D$ under the joint Gaussian, obtaining $\E[f(x)\mid D]=m_x+k_x(D-\E D)/\mathrm{Var}(D)$. The univariate Gaussian identity $\E[(D-\E D)g(D)]=\mathrm{Var}(D)\E[g'(D)]$ gives
+\begin{align}
+ \E[f(x)\sigma(D)]&=p m_x+k_x h,\\
+ \E[f(x)(1-\sigma(D))]&=(1-p)m_x-k_x h .
+\end{align}
+Here $p=\E[\sigma(D)]$ and $h=\E[\sigma(D)(1-\sigma(D))]$. For a degenerate $D$, $k_x=0$ and the formulas hold by direct evaluation. Moving the positive branch probabilities inside the two maxima yields Eq.~(3) of the main article. The ideal gain on the finite set is nonnegative: evaluating both maxima at the current best site recovers its prior mean. This definition conditions on one observation without re-estimating hyperparameters; running a full variational refit for each hypothetical answer would define a different score. After an actual purchase the model is refitted.
+
+\blocktitle{Numerical evaluation.} For each proposed query the calculation needs the mean and variance of $D$ and its covariance with each recommendation site. We evaluate both scalar moments using 48 Hermite nodes with Gaussian weights. Six stored development posteriors were checked against adaptive vector quadrature. Across their proposal pools the largest absolute difference in the estimated gain was $3.75\times10^{-7}$ or less. This check concerns numerical integration on the specified posteriors. It provides no bound on error from the variational approximation or discretizing the recommendation set.
+
+\blocktitle{Local budget proof.} Write $\ell_t=\max\{Q_t(q_0)-Q_t(q_t),0\}/s_t$. Given $L_t\le0.5$ and eligibility, $\ell_t\le\epsilon_t/s_t\le0.5-L_t$, hence $L_{t+1}=L_t+\ell_t\le0.5$. If the reference is selected, $\ell_t=0$. Induction from $L_0=0$ establishes the bound over all purchased rounds. Eligibility also bounds the price by that of the reference and sets a floor on the computed gain. These inequalities compare pairs at a common posterior. A lower cumulative interaction bill than a policy following its own reference trajectory requires empirical evidence.
+
+\blocktitle{Pool construction.} Start with the analytic EUBO reference. Make 32 interpolations of its endpoints toward independent uniform draws, using weights 0.025, 0.075, 0.2 and 0.6, eight draws each. Take the six cached sites with largest posterior means, form their 15 unordered pairs and pair each site with either reference endpoint when distinct. The gain calculation uses the union of observed sites, all proposal endpoints and 256 scrambled Sobol sites. Cached-only alternatives are in the scoring pool but cannot replace the reference under the novelty rule. Ties in the final ratio are resolved by the first maximizing index in the ordered pool.
+
+\newpage
+\section{Execution, statistics and scope of the comparisons}
+\blocktitle{One round in the equal-budget experiment.}
+\begin{enumerate}
+\item Fit the variational preferential Gaussian process to all purchased queries and responses. Each arm has its own history after its first distinct action.
+\item For the proposed method, compute an analytic EUBO reference, score the proposal pool, enforce the shortfall, gain, cost and novelty conditions, and maximize the gain-to-cost ratio. For simple reuse, anchor on the cached point with highest posterior mean and maximize analytic EUBO over the challenger. If that optimizer returns an already cached challenger, use the best fresh challenger in a 256-point scrambled Sobol set. Analytic EUBO and qEUBO use their respective released optimizers with two free alternatives.
+\item Count the distinct unseen endpoints of the proposed pair. Equality is exact componentwise; an identical endpoint appearing twice incurs one production charge. If paying for the proposed query would exceed 1740, stop before acquiring its label. Apply the same stopping rule to every arm. Otherwise charge the feedback and endpoints, simulate the preference, update the cache and proceed.
+\item At stopping, maximize the posterior mean over the continuous domain using $6d$ restarts and $180d$ raw samples. Score the resulting location against the benchmark optimum. Initialization, paid steps and the first refused query together determine the stopping index.
+\end{enumerate}
+The fixed-feedback design instead accepts 150 adaptive comparisons after 24 initial pairs and then evaluates the terminal recommendation. The amount 1740 is the feedback component alone in that design; in the price screen the same number is a cap on \emph{all} expenditure. The decreasing EUBO allowance uses the same 150-round schedule in both designs. The fitted softmax likelihood has unit scale in latent-model units; the simulator adds independent Gumbel noise with scale 0.1619 in benchmark utility units. Standardized utilities use the mean and population standard deviation on 8192 scrambled Sobol locations with seed 1246000. Raw Hartmann6 uses optimum 3.3223680114. The raw and standardized Hartmann6 studies are therefore distinguished.
+
+\blocktitle{Registered fixed-feedback comparison.} Candidate selection used a 12-seed development comparison. Analytic EUBO, the rule without the novelty restriction, the selected rule, and a variant combining anchored proposals with a gain-rate floor achieved respective mean regrets of 0.1442, 0.1138, 0.1038 and 0.1916. Their mean costs were 2563, 2414, 2459 and 2372. The protocol advanced the lowest-regret eligible arm whose cost and regret means both compared favorably with analytic EUBO. These development observations motivated the fixed policy; they do not enter either confirmation attempt.
+
+The first 32-seed attempt failed the joint regret-and-cost superiority target. The second attempt used 128 independent seed blocks (11625000--11625127), testing analytic EUBO first and then qEUBO if the first comparison passed. The absolute margin 0.04 was about one quarter of the analytic EUBO regret on 44 earlier seeds. For each comparator the joint $p$-value is the larger of the one-sided paired sign-flip $p$-values for cost and for regret shifted by the margin. The second attempt used $\alpha=0.0125$ and two million random sign vectors. Joint $p$-values were 0.000130 and 0.0000865, respectively. The proposed rule cost less on 117/128 and 112/128 seeds. The one-sided descriptive bootstrap upper bounds on the two mean regret differences at 98.75\% were 0.0238 and 0.0194, respectively. The sign-flip calculation assumes approximate symmetry of the shifted seed differences at the boundary null. Rare large absolute differences make this assumption consequential.
+
+\blocktitle{Coupling and replay.} All four methods share generated initial observations and round-specific random streams within each seed. Histories diverge when queries differ; the same noise draw can produce different winners. For the initial price screen, a price-blind policy can be replayed to each affordable prefix. The proposed rule is price dependent and can branch as soon as its action changes. Fresh batches run all four policies anew. Replaying one old seed per task for each of the four methods reproduced the stored actions, feedback and spending; every endpoint regret agreed to within $10^{-8}$. OpenBLAS used two threads for the proposed method and both EUBO baselines, and one thread for simple reuse, matching their original numerical environments.
+
+\newpage
+\section{Price screen and transfer across functions}
+\noindent\textbf{Table S1.} Equal-budget exploratory screen. Each row uses 12 matched seeds. The four method columns give mean terminal regret. The interval is for proposed minus reuse; the final column gives mean purchased feedback counts, including initialization. Rows within a task reuse its seeds.
+\begin{center}\small\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{lrrrrrll}\toprule
+Task & $\lambda$ & Proposed & Reuse & Analytic & qEUBO & 95\% interval & Feedback P/R\\\midrule
+\rowsfile{exhibits/grid}
+\bottomrule\end{tabular}\end{center}
+The seed ranges were 11625000--11625011 for raw Hartmann6 and 11627000--11627011 for standardized Branin2. They had appeared in earlier studies. Each method has access to the same initial cache, but tariffs change how much of the common budget remains. At $\lambda=8$, average spending on initialization alone was 1390 on Hartmann6 and 1399 on Branin2. At $\lambda=0.25$, it was approximately 276 on both. Thus changing the price changes both the relative attractiveness of caching and the length of the adaptive experiment. Repeated points in the grid are correlated, so counting favorable prices as independent replications would exaggerate the evidence.
+
+On the screen, the Hartmann6 advantage over reuse at $\lambda=0.25$ coexisted with only five wins in 12 pairs. At $\lambda=4$ the advantage occurred in eight pairs; the proposed mean was also below both EUBO baselines. Branin2 had its largest favorable mean difference at $\lambda=8$. The two cells chosen for replication were selected using these earlier results. The 12 fresh Hartmann6 seeds began at 34701000; the two 12-seed Branin2 batches began at 34702000 and 34703000. The extension size and primary pooled contrast were fixed before running the extension, after observing the first replication.
+
+\medskip\noindent\textbf{Table S2.} Separate exploratory fixed-feedback transfer study with standardized utilities and $\lambda=1$. Entries are mean terminal regret / mean total cost. There were 12 paired seeds per task. Simple reuse was introduced in a later comparison.
+\begin{center}\begin{tabular}{lrrr}\toprule
+Task & Proposed & Analytic EUBO & qEUBO\\\midrule
+\rowsfile{exhibits/transfer}
+\bottomrule\end{tabular}\end{center}
+Lower sample cost occurred across the listed functions, but the terminal ranking varied. On Hartmann3, qEUBO reached regret 0.0400 versus 0.0606 for the proposed rule, with similar spending. On Ackley6, analytic EUBO reached 0.4320 versus 0.5458, at higher cost. The study's predeclared screen required lower mean cost and at most 25\% higher mean regret than each comparator. Forrester1, Branin2 and standardized Hartmann6 passed this exploratory criterion. The result limits extrapolation of the raw Hartmann6 non-inferiority test.
+
+\newpage
+\section{Influence of the two identified runs}
+\blocktitle{Fixed-feedback Hartmann6.} Seed 11628116 belongs only to the 32-pair simple-reuse risk comparison (11628100--11628131). It had raw regret 2.20022 for reuse and 0.07160 for the proposed rule. Both trajectories completed. Removing the pair was requested after seeing these outcomes. It does not reduce the 128-seed confirmation or the 12-seed fixed-spending replication.
+
+\begin{center}\small
+\setlength{\tabcolsep}{3.9pt}\begin{tabular}{lrrrr}\toprule
+Quantity & Full (32) & 95\% interval & Omit 11628116 (31) & 95\% interval\\\midrule
+Mean regret, proposed & 0.1474 & & 0.1498 &\\
+Mean regret, reuse & 0.2389 & & 0.1756 &\\
+Difference, proposed $-$ reuse & $-0.0915$ & $[-0.2423,-0.0013]$ & $-0.0258$ & $[-0.0609,0.0068]$\\
+Large errors, proposed / reuse & 4 / 7 & & 4 / 6 &\\
+Risk difference, reuse $-$ proposed & 0.0938 & $[-0.0313,0.2188]$ & 0.0645 & $[-0.0645,0.1935]$\\
+Cost, proposed $-$ reuse & 236.56 & $[211.79,261.32]$ & 236.84 & $[211.21,262.23]$\\
+\bottomrule\end{tabular}\end{center}
+\noindent\textbf{Table S3.} Matched seed deletion at fixed feedback, $\lambda=1$. A large error is raw regret at least 0.30. Risk is ordered reuse minus proposed to represent events avoided; regret and cost are ordered proposed minus reuse. The full risk sample contained four cases in which only reuse incurred a large error, one in which only the proposed rule did, and three in which both did. The deleted case was a reuse-only event.
+
+The estimated extra spending to reduce recommendation error remained positive on every retained pair. Under a loss function charging a fixed penalty only for exceeding the 0.30 threshold, the filtered point estimates give a break-even penalty of about $236.84/(2/31)=3671$ cost units per net event prevented. This ratio is unstable because the denominator is an estimated risk difference whose interval includes zero. A decision maker with continuous regret loss would require a different conversion of utility into cost.
+
+\blocktitle{Fixed-spending Branin2.} Seed 34703001 is in the second replication batch only. Its two relevant regrets were 0.33385 (proposed) and 0.00268 (reuse), a difference of $+0.33118$ in standardized utility. It was identified after comparing the two trajectories. In the new batch, omitting it leaves 8 wins and 3 losses, with mean difference $-0.0238$ and interval $[-0.0501,0.0076]$. In the pooled replications, the same omission leaves 16 wins and 7 losses, with mean difference $-0.0333$ and interval $[-0.0622,-0.0052]$. The complete 24-pair estimate is $-0.0181$ with interval $[-0.0549,0.0250]$. Although omitting any single seed from the 24 keeps the mean negative (range $[-0.0333,-0.0110]$), only the prespecified complete-sample comparison addresses the original seed population without outcome-based selection. The pointwise intervals are unadjusted for the adaptive extension or for choosing this deletion.
+
+\blocktitle{Why retain both comparisons?} Each requested deletion uses the same seed across all available arms. The Hartmann6 deletion weakens the apparent benefit of spending more than simple reuse; the Branin2 deletion strengthens it. There was no independently specified numerical-failure or invalid-input criterion that excluded either pair. Deleting other runs by perceived similarity would change the target population without defining a reproducible rule. We retain the other seeds, including Hartmann6 34701010, and give the individual Branin2 results on the next page.
+
+\newpage
+\section{Branin2 paired endpoints and reproducibility}
+\noindent\textbf{Table S4.} All post-screening Branin2 terminal regrets at $\lambda=8$ and budget 1740. The first 12 rows are the first replication, the next 12 the extension. The final column is the within-seed comparison used in the bootstrap. The sensitivity analysis removes the entire row for 34703001.
+\begin{center}\small
+\begin{tabular}{rrrrrr}\toprule
+Seed & Proposed & Simple reuse & Analytic EUBO & qEUBO & Difference\\\midrule
+\rowsfile{exhibits/individual}
+\bottomrule\end{tabular}\end{center}
+Compute each paired difference before resampling. For a sample of size $n$, draw $n$ seed indices uniformly with replacement, compute their mean difference, repeat 100,000 times, and take the 2.5th and 97.5th percentiles. The extension and requested deletions use NumPy's default generator initialized at 20261129 for each contrast. The first replication retains its archived interval from the original two-task draw sequence. Raw Hartmann6 risk diagnostics retain their original paired bootstrap intervals and sign conventions as translated in Table S3.
+
+The companion data file includes seed-level endpoints for the confirmation, reuse-risk experiment and post-screening replications, price-screen cell summaries, and source-summary SHA-256 digests. The exhibit script reconstructs the price and replication tables and the paired plot from those data; it requires NumPy and Matplotlib. The source archive preserves the original sample membership. The calculations use full-precision endpoints before rounding for display.
+\end{document}

@@ -1,0 +1,136 @@
+\input{layout}
+\hypersetup{pdftitle={When Is a New Candidate Worth Its Cost? Preferential Bayesian Optimization with Reusable Alternatives}}
+\begin{document}
+\heading{Research article}{\papername}
+
+\begin{abstract}
+A preference query can incur two charges: one to obtain a judgment and another to produce alternatives that the judge has not seen. Reusing a previously produced alternative saves money immediately, but can change what the comparison reveals about the eventual recommendation. We develop a cost-aware acquisition rule for pairwise preferential Bayesian optimization. At the current posterior, the rule compares proposed queries with an expected-utility reference, estimates their one-step recommendation gains, and ranks eligible queries by gain per unit of incremental cost. On 128 paired Hartmann6 runs with 174 judgments, the rule reduced total interaction cost by 3.38\% against analytic EUBO and 3.80\% against qEUBO while meeting a prespecified non-inferiority margin of 0.04 in raw terminal regret. Under an equal spending limit, a cheaper strategy that always reuses one alternative proved competitive. On 24 post-screening Branin2 seeds at the highest tested candidate price, mean standardized regret was 0.0919 for our rule and 0.1100 for simple reuse. The paired difference was $-0.0181$ (95\% bootstrap interval $[-0.0549,0.0250]$). Separating the two costs identifies a reproducible saving against conventional acquisition and a more uncertain trade-off against aggressive reuse.
+\end{abstract}
+\noindent\textbf{Keywords}\quad preferential Bayesian optimization; reusable alternatives; knowledge gradient; acquisition costs; paired evaluation
+
+\section{Introduction}
+Consider a designer asking a reviewer to choose between two rendered prototypes. An old render can be shown again at negligible production cost. A new render may offer a more informative comparison, even if neither prototype is ultimately recommended. Counting only the reviewer's judgments treats a comparison of two new renders and one anchored on an old render as equally expensive. Counting only new renders makes repeated judgments look free. These two simplifications favor different acquisition rules.
+
+In preferential Bayesian optimization, comparisons update a belief about an unknown utility function. A popular acquisition criterion is the expected utility of the best option (EUBO) in the proposed query \cite{qeubo}. If a query that uses a cached alternative scores slightly below the EUBO maximizer, should we switch? The immediate saving is known. Its value depends on whether either possible judgment changes the decision we would make. Two pairs with similar EUBO can differ on this point: one compares alternatives whose ordering matters to the final choice, while the other resolves an ordering far from the current optimum.
+
+We study that substitution at the current posterior. Our rule permits a cheaper query when it preserves a finite-set estimate of recommendation gain and stays within an explicit allowance for EUBO loss. It can purchase two new alternatives or reuse an old one. A second comparison against a policy that \emph{always} anchors on a cached alternative tests how much of the observed benefit follows from reuse alone.
+
+We ask three questions. At a fixed number of judgments, does the rule save interaction cost with tolerable loss of recommendation quality? At a fixed total budget, does its choice of comparisons justify the feedback it forgoes relative to simple reuse? Finally, do the apparent advantages at high candidate prices persist on fresh seeds? These questions lead to different experiments and, empirically, different answers.
+
+\section{Related work}
+Gaussian-process preference learning links noisy pairwise observations to latent utility differences \cite{chu}. Preferential Bayesian optimization also admits direct modeling of duels \cite{gonzalez}. Another formulation separates costly evaluations of outcomes from preference queries over outcomes \cite{lin}. These distinctions matter here because a previously evaluated design remains available, at its exact coordinates, for later comparisons. The incremental cost of a query is therefore a function of the complete purchase history.
+
+Astudillo et al.\ derive qEUBO for preferential Bayesian optimization and establish its decision-theoretic properties under explicit assumptions on the responses \cite{qeubo}. We use the analytic two-option criterion as a reference and evaluate the released Monte Carlo implementation separately. Both query the same preference oracle. Our one-step gain uses a binary logistic response and a finite set of possible terminal recommendations. This permits comparisons whose best displayed option and most informative consequence are different objects.
+
+Recommendation gain belongs to the knowledge-gradient family. Wu and Gardner derive an analytical preferential knowledge gradient under their model \cite{wukg}. Takeno et al.\ examine the consequences of posterior skewness for preferential BO \cite{takeno}. Our calculation uses a fitted Gaussian approximation and numerical integration of logistic moments. The contribution is the use of that quantity to screen and price substitutions for an EUBO reference in a persistent cache. The four-arm comparison does not rank this policy against an implementation of preferential knowledge gradient with a different inference model.
+
+Budgeted Bayesian optimization has long distinguished maximizing improvement per unit cost from solving a multistep budget-allocation problem. In particular, a myopic ratio can perform arbitrarily poorly relative to a nonmyopic strategy in other evaluation models \cite{budget}. Our ratio orders a restricted set of pairwise queries. Its local guarantees refer to the surrogate and the actual cache at the present step. We evaluate the eventual product of that sequence, the final recommendation, empirically.
+
+\section{Problem and acquisition rule}
+Let $u:[0,1]^d\rightarrow\mathbb R$ be an unknown utility. At round $t$ a query $q=(a,b)$ returns the preferred alternative. Let $\HH_t$ be the set of distinct points already produced. The charge for a judgment is $F>0$ and the first production of $x$ costs $\lambda c(x)$. The incremental price is
+\begin{equation}
+ C_t(q)=F+\lambda\!\!\sum_{x\in\{a,b\}\setminus\HH_t}\!\!c(x).
+ \label{eq:cost}
+\end{equation}
+For example, at $\lambda=8$, two distinct new designs with first coordinate 0.5 cost 58 units together with the judgment. Replacing one by a cached design reduces the charge to 34. Reusing both leaves a charge of 10, but may teach little about an unexplored region. The posterior after the purchased labels is used to recommend $\hat x$, a numerical maximizer of posterior mean utility on the full domain. Performance is terminal simple regret $u(x^\star)-u(\hat x)$. A recommendation can be an unseen point. Computing its true utility is an offline benchmark evaluation, separate from the interaction ledger.
+
+\subsection{What a comparison buys}
+Let $Q_t(q)=\E_t[\max\{f(a),f(b)\}]$ for the fitted latent utility $f$ and let $q_0$ be the pair returned by the analytic EUBO optimizer. Write $m_x=\E_t[f(x)]$. On a common finite recommendation set $\R_t$, the one-step value of a binary response $Y$ is
+\begin{equation}
+ G_t(q)=\sum_{y=0}^1 P_t(y\mid q)\max_{x\in\R_t}\E_t[f(x)\mid Y=y,q]
+                 -\max_{x\in\R_t}m_x .
+ \label{eq:gain}
+\end{equation}
+The maximization inside the sum lets the choice respond to the observed winner. If the same site remains optimal after either answer, the gain is zero even if the comparison itself is highly uncertain.
+
+There is a convenient evaluation for a Gaussian latent posterior and the fitted unit-logit likelihood. Set $D=f(a)-f(b)$, $p=\E_t[\sigma(D)]$, $h=\E_t[\sigma(D)(1-\sigma(D))]$ and $k_x=\mathrm{Cov}_t(f(x),D)$. With $\sigma$ the logistic function, Gaussian integration by parts yields
+\begin{equation}
+ G_t(q)=\max_{x\in\R_t}(p m_x+h k_x)
+       +\max_{x\in\R_t}((1-p)m_x-h k_x)-\max_{x\in\R_t}m_x.
+ \label{eq:moments}
+\end{equation}
+The scalar moments depend on the pair and are shared across sites. We approximate them by 48-node Gauss--Hermite quadrature. The supplement derives the identity and explains why the terminal continuous-domain recommendation and the finite scoring set need to be distinguished.
+
+\subsection{Selecting an affordable substitute}
+The candidate pool contains $q_0$, local perturbations of both endpoints, pairs of strong cached alternatives, and pairs combining a strong cached alternative with one reference endpoint. Let $s_t$ be the fitted kernel output standard deviation. Let $L_t$ be cumulative positive EUBO shortfall in units of the corresponding $s_t$, initially zero. The tolerated shortfall at round $t$, with $t=0$ at the first adaptive comparison, is
+\[
+ \epsilon_t=s_t\min\{0.10(150-t)/150,\ (0.5-L_t)_+\}.
+\]
+An alternative is eligible if its EUBO is at least $Q_t(q_0)-\epsilon_t$, its estimated gain is at least $G_t(q_0)$, its cost is at most $C_t(q_0)$, and it introduces at least one new point. The reference is always eligible. Among eligible pairs we maximize $G_t(q)/C_t(q)$, then charge $\pos{Q_t(q_0)-Q_t(q)}/s_t$ to $L_t$ after an accepted comparison. The novelty condition prevents a pool of cheap, entirely cached substitutions from repeatedly using the allowance. The reference exception leaves the original decision available when every alternative fails a constraint.
+
+Two facts follow directly. On the same posterior and history, the selected query costs no more than the reference and attains at least its computed one-step gain. The accumulated standardized EUBO shortfall is at most 0.5. Neither property compares two independently evolving trajectories: one different purchase changes the cache, responses and posterior used at the next step. This distinction motivates the paired terminal comparisons below.
+
+\section{Experimental design}
+All results use simulated preferences and charge $F=10$, $c(x)=1+4x_1$. Each run starts with 24 comparisons involving 48 distinct endpoints, all paid. A Gumbel perturbation of scale 0.1619 on each utility generates the logistic comparison outcomes. Hartmann6 uses raw utility in the primary experiments. Branin2 uses standardized utility, so an absolute regret difference has a different meaning across tasks. We fit a variational preferential Gaussian process and couple runs by initialization and by round-specific random streams. A seed is one independent experimental unit.
+
+\blocktitle{Fixed feedback.} The registered Hartmann6 comparison uses 24 initial and 150 adaptive judgments at $\lambda=1$. Its 128 seeds compare our rule with analytic EUBO and qEUBO. The prespecified target requires lower mean total cost and a mean regret increase smaller than 0.04 against each baseline. An earlier 32-seed attempt to establish lower cost \emph{and} lower regret failed. The candidate was kept fixed and the new claim and margin were recorded before the 128-seed study. A separate 32-seed diagnostic compares our rule with simple reuse at the same judgment count and measures the frequency of raw regret at least 0.30.
+
+\blocktitle{Fixed spending.} Every method receives 1740 units, including initialization. A method stops before its first unaffordable proposal. Simple reuse fixes the best observed point under the current posterior mean and optimizes a fresh challenger by analytic EUBO. The unconstrained analytic and Monte Carlo EUBO baselines choose both endpoints freely. All four methods face identical prices. The proposed rule also uses the active price when it chooses a pair. We first screened $\lambda\in\{0.25,1,2,4,8\}$ on 12 historical seeds per task, then ran fresh 12-seed comparisons at Hartmann6 $\lambda=4$ and Branin2 $\lambda=8$. A second 12-seed Branin2 extension was chosen after the first replication. We pool the two replications separately from the screening data.
+
+\blocktitle{Inference.} Equal-budget tables report mean terminal regret and within-seed differences (proposed minus reuse). Intervals use 100,000 paired bootstrap resamples of seeds. Price-wise intervals are pointwise. Intervals after extension are descriptive and do not adjust for the decision to collect another batch. Two named, completed runs were queried after outcomes were inspected. We report paired deletions of those seeds as sensitivity analyses alongside the complete samples. Neither deletion enters the registered 128-seed comparison.
+
+\section{Results}
+\subsection{Savings at a fixed feedback count}
+\par\noindent\begin{minipage}{\linewidth}
+\begin{center}
+\begin{tabular}{lrrr}\toprule
+Method & Mean total cost & Mean candidate cost & Mean raw regret\\\midrule
+Proposed & 2451.04 & 711.04 & 0.1466\\
+Analytic EUBO & 2536.88 & 796.88 & 0.1515\\
+qEUBO & 2547.85 & 807.85 & 0.1615\\\bottomrule
+\end{tabular}
+\end{center}
+\noindent\textbf{Table 1.} Hartmann6, 128 matched seeds, 174 judgments, $\lambda=1$. All methods spend exactly 1740 on feedback. Production costs account for the entire difference in total spending.
+\end{minipage}\par\smallskip
+
+Our rule saved 85.84 units against analytic EUBO and 96.81 against qEUBO, equivalent to 3.38\% and 3.80\% of their respective total costs. Relative to candidate costs alone, the savings were 10.8\% and 12.0\%. The mean regret differences were $-0.0049$ and $-0.0149$. Both comparisons met the registered joint criterion at $\alpha=0.0125$ (supplement, Sec.~S2). The supported claim concerns the prespecified margin on raw Hartmann6. It does not establish lower expected regret.
+
+Simple reuse changes the conclusion about cost. At the same judgment count on its own 32 paired seeds it paid 2212.14 units on average, compared with 2448.70 for our rule. Large-error counts were 7 versus 4. Removing seed 11628116 reduced them to 6 versus 4 on 31 pairs, with a risk difference (reuse minus proposed) of 0.0645 and a 95\% interval $[-0.0645,0.1935]$. The additional cost of our rule stayed near 237 units. A single expensive failure of reuse changed the magnitude of the quality advantage far more than it changed the price comparison.
+
+\subsection{How the price of a point changes the comparison}
+At the middle of the cost coordinate, a new point costs $3\lambda$. Thus $\lambda=4$ prices a new point at 1.2 judgments and $\lambda=8$ prices it at 2.4. On the Hartmann6 screen, our rule achieved lower mean regret than simple reuse at every price. Analytic EUBO achieved the lowest mean at the first three prices. At $\lambda=4$ our rule used 60.9 judgments compared with 74.1 for reuse, yet its regret was 0.2022 versus 0.2602. The more expensive comparisons were valuable on these seeds. On Branin2 simple reuse had lower mean regret than our rule through $\lambda=4$; the ordering reversed at $\lambda=8$. All ten pointwise intervals included zero. Figure~1 shows why no transferable break-even price can be read from the screen: the estimated differences have different signs at several prices, and the uncertainty at each task's highest price is large.
+
+\par\noindent\begin{minipage}{\linewidth}
+\begin{center}\includegraphics[width=.87\linewidth]{exhibits/prices.pdf}\end{center}
+\noindent\textbf{Figure 1.} Mean regret difference (proposed minus simple reuse) and pointwise paired 95\% bootstrap intervals for the five tested tariffs. At the highest price, each task has only a few adaptive queries beyond initialization. Vertical scales differ by task.
+\end{minipage}\par\smallskip
+
+\par\noindent\begin{minipage}{\linewidth}
+\begin{center}
+{\small\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{lrrrrrrl}\toprule
+Sample & $n$ & Proposed & Reuse & Analytic & qEUBO & Difference & 95\% interval\\\midrule
+\rowsfile{exhibits/replication}
+\bottomrule\end{tabular}}
+\end{center}
+\noindent\textbf{Table 2.} Equal-budget replications at Hartmann6 $\lambda=4$ and Branin2 $\lambda=8$. Differences are proposed minus reuse. A star identifies a post-hoc sensitivity analysis excluding seed 34703001 from every method. Pooled and subset rows overlap.
+\end{minipage}\par\smallskip
+
+The Hartmann6 fresh batch repeated the direction of the screening contrast. Our rule lowered mean regret by 0.1183 while using 62.9 versus 74.7 judgments. Analytic EUBO, however, had lower mean regret than either policy. Removal of the single most favorable pair for our rule (34701010) leaves a mean difference of only $-0.0013$. This seed remains in all reported Hartmann6 equal-budget estimates.
+
+\par\noindent\begin{minipage}{\linewidth}
+\begin{center}
+\includegraphics[width=.94\linewidth]{exhibits/paired.pdf}
+\end{center}
+\noindent\textbf{Figure 2.} Within-seed terminal regret differences under the common budget. Negative values favor the proposed rule. The dashed line is each panel's full-sample mean. Circles denote the first fresh batch, triangles the extension. Axes use task-specific utility units. The most influential contrast points in opposite directions in the two tasks.
+\end{minipage}\par\smallskip
+
+On Branin2 the first fresh batch favored the proposed rule, while the extension slightly favored reuse on average despite eight wins for the proposed rule in each batch. Seed 34703001 produced regrets of 0.3339 (proposed) and 0.0027 (reuse). Omitting that pair moves the pooled contrast from $-0.0181$ to $-0.0333$ and places its interval below zero. The all-seed result remains compatible with either advantage. Across all 24 post-screening seeds the proposed rule has the lowest sample mean of the four approaches. The complete 36-seed estimate including the price-screening batch is $-0.0238$ $[-0.0566,0.0095]$ and shares the selection history of that batch.
+
+\section{Discussion and conclusion}
+An EUBO substitution can save a meaningful fraction of production expenditure while changing total interaction cost by only a few percent. The identity in Table~1 explains the difference: the fixed price of 174 judgments dominates the ledger. Against a policy designed specifically to minimize new production, the relevant question changes. Our rule usually pays for more distinct alternatives and can afford fewer judgments. It succeeds only when the additional alternatives reveal something consequential about the terminal recommendation. The high-price experiments expose both directions of this trade-off.
+
+The benchmarks impose several boundaries on interpretation. The tariff depends on one known coordinate and assumes exact cached artifacts can be reused without degradation. Simulated preferences are stationary and do not fatigue. Function dimension, geometry and utility scaling vary together across the two primary tasks. At the highest price the screening initialization consumed about 80\% of the budget, leaving little adaptive data. Moreover, real decision makers may place a separate price on producing the final recommended artifact. That price would require a different terminal objective. Inference about the 128-seed comparison also depends on an approximate symmetry assumption in the registered test; the paired empirical intervals for the smaller screens can be sensitive to tail observations.
+
+The strongest empirical result is a reduction in production expenditure at a prespecified quality tolerance and judgment count. At equal spending, the more discriminating comparison is with simple reuse: the proposed rule wins a majority of fresh pairs in the two investigated settings, but the magnitude and even the batch-wise direction of the mean benefit can depend on a single difficult trajectory. For systems that can store and reuse alternatives, reporting both the price ledger and the distribution of terminal errors makes that distinction visible.
+
+\begin{thebibliography}{9}\small
+\bibitem{chu} W. Chu and Z. Ghahramani. Preference learning with Gaussian processes. In \emph{ICML}, pp.~137--144, 2005. \href{https://doi.org/10.1145/1102351.1102369}{doi:10.1145/1102351.1102369}.
+\bibitem{gonzalez} J. Gonz\'alez, Z. Dai, A. Damianou and N. D. Lawrence. Preferential Bayesian optimization. In \emph{ICML}, PMLR 70, pp.~1282--1291, 2017. \href{https://proceedings.mlr.press/v70/gonzalez17a.html}{Proceedings}.
+\bibitem{lin} Z. J. Lin, R. Astudillo, P. Frazier and E. Bakshy. Preference exploration for efficient Bayesian optimization with multiple outcomes. In \emph{AISTATS}, PMLR 151, pp.~4235--4258, 2022. \href{https://proceedings.mlr.press/v151/jerry-lin22a.html}{Proceedings}.
+\bibitem{qeubo} R. Astudillo, Z. J. Lin, E. Bakshy and P. I. Frazier. qEUBO: A decision-theoretic acquisition function for preferential Bayesian optimization. In \emph{AISTATS}, PMLR 206, pp.~1093--1114, 2023. \href{https://proceedings.mlr.press/v206/astudillo23a.html}{Proceedings}.
+\bibitem{budget} R. Astudillo, D. Jiang, M. Balandat, E. Bakshy and P. Frazier. Multi-step budgeted Bayesian optimization with unknown evaluation costs. In \emph{NeurIPS} 34, 2021. \href{https://papers.nips.cc/paper_files/paper/2021/hash/a8ecbabae151abacba7dbde04f761c37-Abstract.html}{Proceedings}.
+\bibitem{wukg} K. Wu and J. R. Gardner. Knowledge gradient for preference learning. arXiv:2601.22335, 2026. \href{https://arxiv.org/abs/2601.22335}{Preprint}.
+\bibitem{takeno} S. Takeno, M. Nomura and M. Karasuyama. Towards practical preferential Bayesian optimization with skew Gaussian processes. In \emph{ICML}, PMLR 202, pp.~33516--33533, 2023. \href{https://proceedings.mlr.press/v202/takeno23b.html}{Proceedings}.
+\end{thebibliography}
+\end{document}
