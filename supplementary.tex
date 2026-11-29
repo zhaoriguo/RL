@@ -1,0 +1,204 @@
+\documentclass[journal,onecolumn]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx,booktabs,multirow,array}
+\usepackage{algorithm,algpseudocode}
+\usepackage{cite,xcolor,microtype}
+\usepackage{url}
+\usepackage{xr-hyper}
+\usepackage[hidelinks]{hyperref}
+\usepackage{stfloats,placeins,float}
+\graphicspath{{figures/}}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\setlength{\emergencystretch}{1em}
+\hyphenation{crowd-sourcing cali-bra-tion like-li-hood}
+\renewcommand{\topfraction}{.95}
+\renewcommand{\dbltopfraction}{.95}
+\renewcommand{\textfraction}{.05}
+\setcounter{topnumber}{3}
+\setcounter{dbltopnumber}{3}
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@fpsep}{14pt}
+\setlength{\@dblfptop}{0pt}
+\setlength{\@dblfpsep}{14pt}
+\makeatother
+\input{generated/numbers.tex}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\ReVO}{\textsc{ReVO}}
+\newcommand{\QRP}{\textsc{QRP}}
+
+\makeatletter
+\newcommand*{\addFileDependency}[1]{%
+  \typeout{(#1)}\@addtofilelist{#1}%
+  \IfFileExists{#1}{}{\typeout{No file #1.}}}
+\makeatother
+\newcommand*{\myexternaldocument}[2][]{%
+  \externaldocument[#1]{#2}%
+  \addFileDependency{#2.tex}%
+  \addFileDependency{#2.aux}}
+\myexternaldocument[main-]{main}
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\theequation}{S\arabic{equation}}
+\begin{document}
+\title{Redundancy or Verification? Quality Control Without Gold for Spatial Crowdsourced Labeling: Supplementary Material}
+\author{}\date{}\maketitle
+
+This supplement contains the proofs of the results stated in the main text, the implementation details of the baselines, and additional tables. Numbers of sections, tables and equations in this supplement carry the prefix S; all other numbers refer to the main text.
+
+
+\section{Proofs and Closed Forms}\label{app:proofs}
+
+\textbf{Closed form of Theorem~\ref{main-thm:affine} for $r=3$.} Let $u=(1-p_j)(1-p_l)$ be the probability that both peers are wrong, $v=p_j(1-p_l)+p_l(1-p_j)$ that exactly one is correct, and $s=1/(K-1)$. If $i$ is correct it loses only when both peers are wrong, with certainty if they give the same wrong class and with probability $2/3$ in a three-way tie: $\Pr(q_i=1\mid\text{correct})=1-u\,\bigl(s+\tfrac23(1-s)\bigr)$. If $i$ is wrong and $K=2$, $\beta=v+u=1-p_jp_l$. For $K>2$, with $t=(K-2)/(K-1)$, $\beta=v\,(s+t/3)+u\,\bigl(1-t^2+\tfrac13t^2(1-\tfrac1{K-2})\bigr)$.
+
+\textbf{Proposition~\ref{main-prop:region}.} Within a region, $\E[p_jp_l]=\mu^2$ and $\E[p_j+p_l]=2\mu$ for independent peers, so \eqref{main-eq:k2} gives $\E[q]=1-\mu^2+(2\mu-1)p$; comparing the two regions gives the threshold.
+
+\textbf{Proposition~\ref{main-prop:product}.} $\Pr(a_i=a_j)=p_ip_j+(1-p_i)(1-p_j)/(K-1)$. Substituting $p=(1+(K-1)c)/K$ gives $1/K+(K-1)c_ic_j/K$.
+
+\textbf{Proposition~\ref{main-prop:direct}.} The likelihood of the answers given the true class is a product over workers of terms linear in $p_i$; the expectation of a product of independent terms is the product of expectations.
+
+\textbf{Proposition~\ref{main-prop:anchor}.} With $x_u=\log|c_u|$ the moment equations read $x_u+x_v=\log|m_{uv}|$ on every edge. On a connected bipartite graph the homogeneous system has the solutions $\pm z$ on the two sides; fixing one $x_u$ forces $z=0$.
+
+\textbf{Theorem~\ref{main-prop:frontier}.} For $r=1$ all tasks look alike and a verified task gains $1-p$. For $r=2$ the two answers disagree with probability $2p(1-p)$ and are then right with probability $1/2$; agreeing pairs are right with probability $p^2/(p^2+(1-p)^2)\ge1/2$, so disagreements are verified first. Solving $p+f(1-p)=p^2(3-2p)$ gives $f=p(2p-1)$, and the two designs cost the same when $1+c_ef=3$.
+
+\textbf{Proposition~\ref{main-prop:expert}.} After the expert answers $a$, the posterior is proportional to $q(y)P_e(a\mid y)$ and the answer has probability $\sum_yq(y)P_e(a\mid y)$, so the expected maximum is $V_e(q)$. For $K=2$ with $q=(m,1-m)$: $V_e=em+\max\bigl(e(1-m),(1-e)m\bigr)$, which equals $m$ when $m\ge e$ and $e$ otherwise. In general the term for $a$ equals $q(a)e$ if that exceeds $\max_yq(y)(1-e)/(K-1)$ and the latter otherwise; if no $a$ other than the current decision passes this test, the terms sum to $\max_yq(y)$. With one answer and $p<e$, a verified task is decided by the expert and is correct with probability $e$, so $\mathrm{acc}(1,f)=p+f(e-p)$; equating with $p^2(3-2p)$ gives $f=p(2p-1)(1-p)/(e-p)$. Feasibility requires $f\le1$, equivalently $e\ge p^2(3-2p)$. For $e\le p$ the Bayes decision retains the crowd vote and checking gives no gain.
+
+\textbf{Proposition~\ref{main-prop:mixing}.} Once capacity and travel are dropped, the relaxed problem is a separable resource allocation: each task independently chooses a distribution over actions, subject to an average-cost constraint. Its value is the concave envelope of the action points, attained by mixing at most two adjacent vertices. A fixed design is one such distribution with a common team size, so its value cannot exceed the envelope, and equality holds exactly when the convex hull of actions with that single team size attains the same value at a feasible cost. This formulation includes collinear actions on a supporting segment.
+
+\textbf{Corollary~\ref{main-cor:travel}.} Repeat the proof of Theorem~\ref{main-prop:frontier} with the cost of a design equal to $r\kappa_r+c_ef$: equal cost with three answers gives $c_ef=3\kappa_3-\kappa_1$, and the accuracy condition $f=p(2p-1)$ is unchanged.
+
+\textbf{Theorem~\ref{main-thm:price}.} The main text proves the certificate. In the enumerated check the empty team contributes its prior accuracy and cannot be verified. The comparison optimizes a two-stage allocation with fixed worker accuracies and a hard budget.
+
+\section{Baselines}\label{app:baselines}
+
+All assignment baselines receive agreement with the task's majority in place of the quality signal their papers assume, treat a task that needs three answers as three slots, and use point tasks.
+
+\textbf{PCQ-SP.} One Thompson draw of each worker's quality from its Beta$(1,1)$ posterior per round; repeated selection of the feasible pair with the smallest ratio of distance to sampled quality (the paper's shortest-path step reduces to this), with the paper's default balance parameter of zero; distances are recomputed after a worker moves, because the paper's multiplicative update divides by zero for point tasks; the privacy component does not affect decisions and is omitted.
+
+\textbf{IMNS.} Exp3.M with dependent rounding selects $\lceil wr/c\rceil$ workers per round with the paper's noise-free learning rate. Weights are initialised once and the standard Exp3.M cap is used; as printed, the algorithm resets the weights every round and its cap can yield probabilities above one. Selected workers take their nearest tasks and unfilled slots go to the nearest other workers, because every task must be served. Pricing is omitted.
+
+\textbf{STA.} Tasks are released in random order and each slot goes to the available worker with the highest entropy-weighted suitability of reliability and distance; reliability is the Laplace-smoothed agreement rate. Only the entropy-weighting branch is implemented: the rule tables of the fuzzy branch are in an online appendix we could not obtain.
+
+\textbf{TDSG-TSF.} Each task recruits the feasible workers with the highest trust; each task is verified independently with probability equal to the budget share, up to the budget; a verified task adopts the truth and the others the trust-weighted vote; successes and failures are counted against the adopted label and trust is updated at the end of the round. Forced changes: feasibility constraints, the nearest worker among equal trust, and a weighted plurality for more than two classes.
+
+\textbf{LMCrowd.} Tasks are selected by the entropy of their vote shares; verified labels replace the task labels and are not used to update worker estimates. The paper does not specify its model of dependence between tasks; we treat tasks as independent.
+
+\section{Datasets and Planning Time}
+
+\begin{table}[H]
+\centering\small
+\caption{Label sets: classes, worker profiles, and mean one-coin accuracy of the profiles.}
+\label{tab:data}
+\input{generated/tab_data.tex}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Planning time per round (seconds, development sets, travel rate 1).}
+\label{tab:scale}
+\input{generated/tab_scale.tex}
+\end{table}
+
+\section{Additional Experimental Results}
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{3pt}
+\caption{Theorem~\ref{main-thm:affine} on real label sets: slope of the agreement rate on true accuracy, predicted slope, and mean absolute error of the predicted agreement rate against reading agreement as accuracy.}
+\label{tab:real}
+\input{generated/tab_real.tex}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Table~\ref{main-tab:literature} under majority vote for \ReVO{} and each baseline's own output rule.}
+\label{tab:literatureown}
+\input{generated/tab_literature_own.tex}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Ablation of the two-answer look-ahead (budget of three units per task; fresh seeds).}
+\label{tab:lookahead}
+\input{generated/tab_lookahead.tex}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Table~\ref{main-tab:adaptive} under majority vote (verified tasks set to the truth).}
+\label{tab:adaptivemv}
+\input{generated/tab_adaptive_mv.tex}
+\end{table}
+
+\subsection{Verification under the original output rules}
+
+\begin{table}[H]
+\centering\small
+\caption{As Table~\ref{main-tab:verify}, with majority vote for our method and each baseline's own output rule.}
+\label{tab:verifyown}
+\input{generated/tab_verify_own.tex}
+\end{table}
+
+\subsection{Additional budgets and city layouts}
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{2pt}
+\caption{\ReVO{} at budgets of two (top) and four (bottom) units per task.}
+\label{tab:budget}
+\input{generated/tab_adaptive_b2.tex}
+
+\vspace{4pt}
+\input{generated/tab_adaptive_b4.tex}
+\end{table}
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{2pt}
+\caption{\ReVO{} on Foursquare layouts, New York (top) and Tokyo (bottom); budget of three units per task.}
+\label{tab:city}
+\input{generated/tab_adaptive_nyc.tex}
+
+\vspace{4pt}
+\input{generated/tab_adaptive_tky.tex}
+\end{table}
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{2pt}
+\caption{Travel-inclusive budgets on the New York layout ($\rho$ per km; budget $3+3\rho$ per task).}
+\label{tab:travelnyc}
+\input{generated/tab_travel_nyc.tex}
+\end{table}
+
+\subsection{Allocation, replay, and worker-pool stress tests}
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{2.5pt}
+\caption{What \ReVO{} buys, by expert cost.}
+\label{tab:adaptiveuse}
+\input{generated/tab_adaptive_use.tex}
+\end{table}
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Replayed real answers (seven test sets; budget of three units per task): accuracy (\%) and paired differences.}
+\label{tab:replay}
+\input{generated/tab_replay.tex}
+\end{table}
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{4pt}
+\caption{\ReVO{} with harder worker pools (budget of three units per task): accuracy (\%) and paired differences.}
+\label{tab:scenarios}
+\input{generated/tab_scenarios.tex}
+\end{table}
+
+\end{document}
