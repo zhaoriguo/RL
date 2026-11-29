@@ -1,204 +1,146 @@
-\documentclass[journal,onecolumn]{IEEEtran}
-\usepackage[T1]{fontenc}
-\usepackage{mathptmx}
-\usepackage{amsmath,amssymb,amsthm}
-\usepackage{graphicx,booktabs,multirow,array}
-\usepackage{algorithm,algpseudocode}
-\usepackage{cite,xcolor,microtype}
-\usepackage{url}
-\usepackage{xr-hyper}
+\documentclass[journal,onecolumn,10pt,letterpaper]{IEEEtran}
+\usepackage{amsmath,amssymb,booktabs,graphicx,cite}
 \usepackage[hidelinks]{hyperref}
-\usepackage{stfloats,placeins,float}
-\graphicspath{{figures/}}
-\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
-\setlength{\floatsep}{8pt plus 2pt minus 2pt}
-\setlength{\intextsep}{8pt plus 2pt minus 2pt}
 \setlength{\emergencystretch}{1em}
-\hyphenation{crowd-sourcing cali-bra-tion like-li-hood}
-\renewcommand{\topfraction}{.95}
-\renewcommand{\dbltopfraction}{.95}
-\renewcommand{\textfraction}{.05}
-\setcounter{topnumber}{3}
-\setcounter{dbltopnumber}{3}
-\makeatletter
-\setlength{\@fptop}{0pt}
-\setlength{\@fpsep}{14pt}
-\setlength{\@dblfptop}{0pt}
-\setlength{\@dblfpsep}{14pt}
-\makeatother
-\input{generated/numbers.tex}
-
-\newtheorem{theorem}{Theorem}
-\newtheorem{proposition}{Proposition}
-\newtheorem{corollary}{Corollary}
-\theoremstyle{remark}
-\newtheorem{remark}{Remark}
+\newcommand{\blocktitle}[1]{\par\smallskip\noindent\textit{#1}\enspace}
 \newcommand{\E}{\mathbb{E}}
-\newcommand{\ReVO}{\textsc{ReVO}}
-\newcommand{\QRP}{\textsc{QRP}}
-
-\makeatletter
-\newcommand*{\addFileDependency}[1]{%
-  \typeout{(#1)}\@addtofilelist{#1}%
-  \IfFileExists{#1}{}{\typeout{No file #1.}}}
-\makeatother
-\newcommand*{\myexternaldocument}[2][]{%
-  \externaldocument[#1]{#2}%
-  \addFileDependency{#2.tex}%
-  \addFileDependency{#2.aux}}
-\myexternaldocument[main-]{main}
+\newcommand{\R}{\mathcal{R}}
+\newcommand{\HH}{\mathcal{H}}
+\newcommand{\pos}[1]{[#1]_+}
+\newtheorem{proposition}{Proposition}
+\hypersetup{pdftitle={Cost-Constrained Query Selection for Preferential Bayesian Optimization With Reusable Alternatives}}
+\title{Supplementary Material for\\Cost-Constrained Query Selection for Preferential Bayesian Optimization With Reusable Alternatives}
+\author{}
 \renewcommand{\thesection}{S\arabic{section}}
-\renewcommand{\thetable}{S\arabic{table}}
-\renewcommand{\thefigure}{S\arabic{figure}}
 \renewcommand{\theequation}{S\arabic{equation}}
 \begin{document}
-\title{Redundancy or Verification? Quality Control Without Gold for Spatial Crowdsourced Labeling: Supplementary Material}
-\author{}\date{}\maketitle
+\maketitle
+This supplement gives the controller derivation and records its implementation, test protocols, and individual feedback histories. Sections S1 and S2 specify the acquisition and stopping decisions. Sections S3--S5 report the complete price screen, the two post-hoc exclusions, and the post-screening Branin2 endpoints.
+\section{Decision gain and local safeguards}
+Under the fitted Gaussian posterior, let $D=f(a)-f(b)$ and $P(Y=1\mid f,q)=\sigma(D)$. For a possible recommendation $x$, the weighted mean following a win is
+\[
+ P(Y=1\mid q)\E[f(x)\mid Y=1,q]=\E[f(x)\sigma(D)].
+\]
+For $\mathrm{Var}(D)>0$, regress $f(x)$ on $D$ under the joint Gaussian, obtaining $\E[f(x)\mid D]=m_x+k_x(D-\E D)/\mathrm{Var}(D)$. The univariate Gaussian identity $\E[(D-\E D)g(D)]=\mathrm{Var}(D)\E[g'(D)]$ gives
+\begin{align}
+ \E[f(x)\sigma(D)]&=p m_x+k_x h,\\
+ \E[f(x)(1-\sigma(D))]&=(1-p)m_x-k_x h .
+\end{align}
+Here $p=\E[\sigma(D)]$ and $h=\E[\sigma(D)(1-\sigma(D))]$. For a degenerate $D$, $k_x=0$ and the formulas hold by direct evaluation. Moving the positive branch probabilities inside the two maxima yields the two-moment gain expression in the main article. The ideal gain on the finite set is nonnegative: evaluating both maxima at the current best site recovers its prior mean. This definition conditions on one observation without re-estimating hyperparameters; running a full variational refit for each hypothetical answer would define a different score. After an actual purchase the model is refitted.
 
-This supplement contains the proofs of the results stated in the main text, the implementation details of the baselines, and additional tables. Numbers of sections, tables and equations in this supplement carry the prefix S; all other numbers refer to the main text.
+\blocktitle{Characterization of zero gain.} Choose any prior-mean maximizer $x_0$ on the finite site set at the current round. By total expectation the gain equals $\sum_y p_y(\max_x m_{x|y}-m_{x_0|y})$, a sum of nonnegative terms. If it vanishes, strict positivity of the two response probabilities forces $x_0$ to attain both conditional maxima. Conversely, a site optimal under both responses also maximizes the weighted sum of conditional means, hence the prior mean. Its use for both outcomes recovers the current maximum and yields zero gain. Ties and repeated endpoints are covered. The characterization applies to exact conditional moments of the fitted Gaussian belief.
 
+\blocktitle{Stopping and information flow.} Pricing and cache insertion are deterministic given a pair. Cash feasibility is checked before generating a response, so an unaffordable query cannot convey a final observation to the learner. The standardized EUBO charge belongs to the surrogate loss ledger; monetary purchases debit the interaction ledger. One ledger cannot be used to offset a deficit in the other.
 
-\section{Proofs and Closed Forms}\label{app:proofs}
+\blocktitle{Numerical evaluation.} For each proposed query the calculation needs the mean and variance of $D$ and its covariance with each recommendation site. We evaluate both scalar moments using 48 Hermite nodes with Gaussian weights. Six stored development posteriors were checked against adaptive vector quadrature. Across their proposal pools the largest absolute difference in the estimated gain was $3.75\times10^{-7}$ or less. This check concerns numerical integration on the specified posteriors. It provides no bound on error from the variational approximation or discretizing the recommendation set.
 
-\textbf{Closed form of Theorem~\ref{main-thm:affine} for $r=3$.} Let $u=(1-p_j)(1-p_l)$ be the probability that both peers are wrong, $v=p_j(1-p_l)+p_l(1-p_j)$ that exactly one is correct, and $s=1/(K-1)$. If $i$ is correct it loses only when both peers are wrong, with certainty if they give the same wrong class and with probability $2/3$ in a three-way tie: $\Pr(q_i=1\mid\text{correct})=1-u\,\bigl(s+\tfrac23(1-s)\bigr)$. If $i$ is wrong and $K=2$, $\beta=v+u=1-p_jp_l$. For $K>2$, with $t=(K-2)/(K-1)$, $\beta=v\,(s+t/3)+u\,\bigl(1-t^2+\tfrac13t^2(1-\tfrac1{K-2})\bigr)$.
+\blocktitle{Local budget proof.} Write $\ell_t=\max\{Q_t(q_0)-Q_t(q_t),0\}/s_t$. Given $L_t\le0.5$ and eligibility, $\ell_t\le\epsilon_t/s_t\le0.5-L_t$, hence $L_{t+1}=L_t+\ell_t\le0.5$. If the reference is selected, $\ell_t=0$. Induction from $L_0=0$ establishes the bound over all purchased rounds. Eligibility also bounds the price by that of the reference and sets a floor on the computed gain. These inequalities compare pairs at a common posterior. A lower cumulative interaction bill than a policy following its own reference trajectory requires empirical evidence.
 
-\textbf{Proposition~\ref{main-prop:region}.} Within a region, $\E[p_jp_l]=\mu^2$ and $\E[p_j+p_l]=2\mu$ for independent peers, so \eqref{main-eq:k2} gives $\E[q]=1-\mu^2+(2\mu-1)p$; comparing the two regions gives the threshold.
+\blocktitle{Pool construction.} Start with the analytic EUBO reference. Make 32 interpolations of its endpoints toward independent uniform draws, using weights 0.025, 0.075, 0.2 and 0.6, eight draws each. Take the six cached sites with largest posterior means, form their 15 unordered pairs and pair each site with either reference endpoint when distinct. The gain calculation uses the union of observed sites, all proposal endpoints and 256 scrambled Sobol sites. Cached-only alternatives are in the scoring pool but cannot replace the reference under the novelty rule. Ties in the final ratio are resolved by the first maximizing index in the ordered pool.
 
-\textbf{Proposition~\ref{main-prop:product}.} $\Pr(a_i=a_j)=p_ip_j+(1-p_i)(1-p_j)/(K-1)$. Substituting $p=(1+(K-1)c)/K$ gives $1/K+(K-1)c_ic_j/K$.
+\newpage
+\section{Execution, statistics and scope of the comparisons}
+\blocktitle{One round in the equal-budget experiment.}
+\begin{enumerate}
+\item Fit the variational preferential Gaussian process to all purchased queries and responses. Each arm has its own history after its first distinct action.
+\item For the proposed method, compute an analytic EUBO reference, score the proposal pool, enforce the shortfall, gain, cost and novelty conditions, and maximize the gain-to-cost ratio. For simple reuse, anchor on the cached point with highest posterior mean and maximize analytic EUBO over the challenger. If that optimizer returns an already cached challenger, use the best fresh challenger in a 256-point scrambled Sobol set. Analytic EUBO and qEUBO use their respective released optimizers with two free alternatives.
+\item Count the distinct unseen endpoints of the proposed pair. Equality is exact componentwise; an identical endpoint appearing twice incurs one production charge. If paying for the proposed query would exceed 1740, stop before acquiring its label. Apply the same stopping rule to every arm. Otherwise charge the feedback and endpoints, simulate the preference, update the cache and proceed.
+\item At stopping, maximize the posterior mean over the continuous domain using $6d$ restarts and $180d$ raw samples. Score the resulting location against the benchmark optimum. Initialization, paid steps and the first refused query together determine the stopping index.
+\end{enumerate}
+The fixed-feedback design instead accepts 150 adaptive comparisons after 24 initial pairs and then evaluates the terminal recommendation. The amount 1740 is the feedback component alone in that design; in the price screen the same number is a cap on \emph{all} expenditure. The decreasing EUBO allowance uses the same 150-round schedule in both designs. The fitted softmax likelihood has unit scale in latent-model units; the simulator adds independent Gumbel noise with scale 0.1619 in benchmark utility units. Standardized utilities use the mean and population standard deviation on 8192 scrambled Sobol locations with seed 1246000. Raw Hartmann6 uses optimum 3.3223680114. The raw and standardized Hartmann6 studies are therefore distinguished.
 
-\textbf{Proposition~\ref{main-prop:direct}.} The likelihood of the answers given the true class is a product over workers of terms linear in $p_i$; the expectation of a product of independent terms is the product of expectations.
+\blocktitle{Registered fixed-feedback comparison.} Candidate selection used a 12-seed development comparison. Analytic EUBO, the rule without the novelty restriction, the selected rule, and a variant combining anchored proposals with a gain-rate floor achieved respective mean regrets of 0.1442, 0.1138, 0.1038 and 0.1916. Their mean costs were 2563, 2414, 2459 and 2372. The protocol advanced the lowest-regret eligible arm whose cost and regret means both compared favorably with analytic EUBO. These development observations motivated the fixed policy; they do not enter either confirmation attempt.
 
-\textbf{Proposition~\ref{main-prop:anchor}.} With $x_u=\log|c_u|$ the moment equations read $x_u+x_v=\log|m_{uv}|$ on every edge. On a connected bipartite graph the homogeneous system has the solutions $\pm z$ on the two sides; fixing one $x_u$ forces $z=0$.
+The first 32-seed attempt failed the joint regret-and-cost superiority target. The second attempt used 128 independent seed blocks (11625000--11625127), testing analytic EUBO first and then qEUBO if the first comparison passed. The absolute margin 0.04 was about one quarter of the analytic EUBO regret on 44 earlier seeds. For each comparator the joint $p$-value is the larger of the one-sided paired sign-flip $p$-values for cost and for regret shifted by the margin. The second attempt used $\alpha=0.0125$ and two million random sign vectors. Joint $p$-values were 0.000130 and 0.0000865, respectively. The proposed rule cost less on 117/128 and 112/128 seeds. The one-sided descriptive bootstrap upper bounds on the two mean regret differences at 98.75\% were 0.0238 and 0.0194, respectively. The sign-flip calculation assumes approximate symmetry of the shifted seed differences at the boundary null. Rare large absolute differences make this assumption consequential.
 
-\textbf{Theorem~\ref{main-prop:frontier}.} For $r=1$ all tasks look alike and a verified task gains $1-p$. For $r=2$ the two answers disagree with probability $2p(1-p)$ and are then right with probability $1/2$; agreeing pairs are right with probability $p^2/(p^2+(1-p)^2)\ge1/2$, so disagreements are verified first. Solving $p+f(1-p)=p^2(3-2p)$ gives $f=p(2p-1)$, and the two designs cost the same when $1+c_ef=3$.
+\blocktitle{Coupling and replay.} All four methods share generated initial observations and round-specific random streams within each seed. Histories diverge when queries differ; the same noise draw can produce different winners. For the initial price screen, a price-blind policy can be replayed to each affordable prefix. The proposed rule is price dependent and can branch as soon as its action changes. Fresh batches run all four policies anew. Replaying one old seed per task for each of the four methods reproduced the stored actions, feedback and spending; every endpoint regret agreed to within $10^{-8}$. OpenBLAS used two threads for the proposed method and both EUBO baselines, and one thread for simple reuse, matching their original numerical environments.
 
-\textbf{Proposition~\ref{main-prop:expert}.} After the expert answers $a$, the posterior is proportional to $q(y)P_e(a\mid y)$ and the answer has probability $\sum_yq(y)P_e(a\mid y)$, so the expected maximum is $V_e(q)$. For $K=2$ with $q=(m,1-m)$: $V_e=em+\max\bigl(e(1-m),(1-e)m\bigr)$, which equals $m$ when $m\ge e$ and $e$ otherwise. In general the term for $a$ equals $q(a)e$ if that exceeds $\max_yq(y)(1-e)/(K-1)$ and the latter otherwise; if no $a$ other than the current decision passes this test, the terms sum to $\max_yq(y)$. With one answer and $p<e$, a verified task is decided by the expert and is correct with probability $e$, so $\mathrm{acc}(1,f)=p+f(e-p)$; equating with $p^2(3-2p)$ gives $f=p(2p-1)(1-p)/(e-p)$. Feasibility requires $f\le1$, equivalently $e\ge p^2(3-2p)$. For $e\le p$ the Bayes decision retains the crowd vote and checking gives no gain.
+\newpage
+\section{Price screen and transfer across functions}
+\noindent\textbf{Table S1.} Equal-budget exploratory screen. Each row uses 12 matched seeds. The four method columns give mean terminal regret. The interval is for proposed minus reuse; the final column gives mean purchased feedback counts, including initialization. Rows within a task reuse its seeds.
+\begin{center}\small\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{lrrrrrll}\toprule
+Task & $\lambda$ & Proposed & Reuse & Analytic & qEUBO & 95\% interval & Feedback P/R\\\midrule
+Hartmann6 & 0.25 & 0.1102 & 0.1439 & 0.0942 & 0.1087 & $[-0.0814, 0.0110]$ & 157.7/162.8 \\
+Hartmann6 & 1 & 0.1149 & 0.1504 & 0.1054 & 0.1169 & $[-0.0882, 0.0137]$ & 123.9/136.2 \\
+Hartmann6 & 2 & 0.1586 & 0.1805 & 0.1557 & 0.1560 & $[-0.0514, 0.0090]$ & 94.4/109.7 \\
+Hartmann6 & 4 & 0.2022 & 0.2602 & 0.2528 & 0.2105 & $[-0.1334, 0.0272]$ & 60.9/74.1 \\
+Hartmann6 & 8 & 0.8144 & 0.9425 & 0.8595 & 0.8747 & $[-0.4584, 0.1755]$ & 31.3/36.1 \\
+Branin2 & 0.25 & 0.0302 & 0.0228 & 0.0214 & 0.0231 & $[-0.0030, 0.0191]$ & 150.7/157.2 \\
+Branin2 & 1 & 0.0392 & 0.0277 & 0.0345 & 0.0315 & $[-0.0063, 0.0305]$ & 108.4/122.0 \\
+Branin2 & 2 & 0.0493 & 0.0462 & 0.0391 & 0.0331 & $[-0.0178, 0.0222]$ & 81.7/92.8 \\
+Branin2 & 4 & 0.0400 & 0.0385 & 0.0522 & 0.0518 & $[-0.0147, 0.0186]$ & 54.9/60.7 \\
+Branin2 & 8 & 0.0932 & 0.1286 & 0.1194 & 0.0988 & $[-0.1027, 0.0114]$ & 31.0/32.5 \\
+\bottomrule\end{tabular}\end{center}
+The seed ranges were 11625000--11625011 for raw Hartmann6 and 11627000--11627011 for standardized Branin2. They had appeared in earlier studies. Each method has access to the same initial cache, but tariffs change how much of the common budget remains. At $\lambda=8$, average spending on initialization alone was 1390 on Hartmann6 and 1399 on Branin2. At $\lambda=0.25$, it was approximately 276 on both. Thus changing the price changes both the relative attractiveness of caching and the length of the adaptive experiment. Repeated points in the grid are correlated, so counting favorable prices as independent replications would exaggerate the evidence.
 
-\textbf{Proposition~\ref{main-prop:mixing}.} Once capacity and travel are dropped, the relaxed problem is a separable resource allocation: each task independently chooses a distribution over actions, subject to an average-cost constraint. Its value is the concave envelope of the action points, attained by mixing at most two adjacent vertices. A fixed design is one such distribution with a common team size, so its value cannot exceed the envelope, and equality holds exactly when the convex hull of actions with that single team size attains the same value at a feasible cost. This formulation includes collinear actions on a supporting segment.
+On the screen, the Hartmann6 advantage over reuse at $\lambda=0.25$ coexisted with only five wins in 12 pairs. At $\lambda=4$ the advantage occurred in eight pairs; the proposed mean was also below both EUBO baselines. Branin2 had its largest favorable mean difference at $\lambda=8$. The two cells chosen for replication were selected using these earlier results. The 12 fresh Hartmann6 seeds began at 34701000; the two 12-seed Branin2 batches began at 34702000 and 34703000. The extension size and primary pooled contrast were fixed before running the extension, after observing the first replication.
 
-\textbf{Corollary~\ref{main-cor:travel}.} Repeat the proof of Theorem~\ref{main-prop:frontier} with the cost of a design equal to $r\kappa_r+c_ef$: equal cost with three answers gives $c_ef=3\kappa_3-\kappa_1$, and the accuracy condition $f=p(2p-1)$ is unchanged.
+\medskip\noindent\textbf{Table S2.} Separate exploratory fixed-feedback transfer study with standardized utilities and $\lambda=1$. Entries are mean terminal regret / mean total cost. There were 12 paired seeds per task. Simple reuse was introduced in a later comparison.
+\begin{center}\begin{tabular}{lrrr}\toprule
+Task & Proposed & Analytic EUBO & qEUBO\\\midrule
+Forrester1 & 0.0048 / 2774 & 0.0043 / 2944 & 0.0114 / 2922 \\
+Branin2 & 0.0285 / 2842 & 0.0290 / 2869 & 0.0232 / 2884 \\
+Hartmann3 & 0.0606 / 2519 & 0.0597 / 2637 & 0.0400 / 2524 \\
+Hartmann6 & 0.0877 / 2448 & 0.1263 / 2534 & 0.1092 / 2539 \\
+Ackley6 & 0.5458 / 2714 & 0.4320 / 2780 & 0.5892 / 2788 \\
+\bottomrule\end{tabular}\end{center}
+Lower sample cost occurred across the listed functions, but the terminal ranking varied. On Hartmann3, qEUBO reached regret 0.0400 versus 0.0606 for the proposed rule, with similar spending. On Ackley6, analytic EUBO reached 0.4320 versus 0.5458, at higher cost. The study's predeclared screen required lower mean cost and at most 25\% higher mean regret than each comparator. Forrester1, Branin2 and standardized Hartmann6 passed this exploratory criterion. The result limits extrapolation of the raw Hartmann6 non-inferiority test.
 
-\textbf{Theorem~\ref{main-thm:price}.} The main text proves the certificate. In the enumerated check the empty team contributes its prior accuracy and cannot be verified. The comparison optimizes a two-stage allocation with fixed worker accuracies and a hard budget.
+\newpage
+\section{Influence of the two identified runs}
+\blocktitle{Fixed-feedback Hartmann6.} Seed 11628116 belongs only to the 32-pair simple-reuse risk comparison (11628100--11628131). It had raw regret 2.20022 for reuse and 0.07160 for the proposed rule. Both trajectories completed. Removing the pair was requested after seeing these outcomes. It does not reduce the 128-seed confirmation or the 12-seed fixed-spending replication.
 
-\section{Baselines}\label{app:baselines}
+\begin{center}\small
+\setlength{\tabcolsep}{3.9pt}\begin{tabular}{lrrrr}\toprule
+Quantity & Full (32) & 95\% interval & Omit 11628116 (31) & 95\% interval\\\midrule
+Mean regret, proposed & 0.1474 & & 0.1498 &\\
+Mean regret, reuse & 0.2389 & & 0.1756 &\\
+Difference, proposed $-$ reuse & $-0.0915$ & $[-0.2423,-0.0013]$ & $-0.0258$ & $[-0.0609,0.0068]$\\
+Large errors, proposed / reuse & 4 / 7 & & 4 / 6 &\\
+Risk difference, reuse $-$ proposed & 0.0938 & $[-0.0313,0.2188]$ & 0.0645 & $[-0.0645,0.1935]$\\
+Cost, proposed $-$ reuse & 236.56 & $[211.79,261.32]$ & 236.84 & $[211.21,262.23]$\\
+\bottomrule\end{tabular}\end{center}
+\noindent\textbf{Table S3.} Matched seed deletion at fixed feedback, $\lambda=1$. A large error is raw regret at least 0.30. Risk is ordered reuse minus proposed to represent events avoided; regret and cost are ordered proposed minus reuse. The full risk sample contained four cases in which only reuse incurred a large error, one in which only the proposed rule did, and three in which both did. The deleted case was a reuse-only event.
 
-All assignment baselines receive agreement with the task's majority in place of the quality signal their papers assume, treat a task that needs three answers as three slots, and use point tasks.
+The estimated extra spending to reduce recommendation error remained positive on every retained pair. Under a loss function charging a fixed penalty only for exceeding the 0.30 threshold, the filtered point estimates give a break-even penalty of about $236.84/(2/31)=3671$ cost units per net event prevented. This ratio is unstable because the denominator is an estimated risk difference whose interval includes zero. A decision maker with continuous regret loss would require a different conversion of utility into cost.
 
-\textbf{PCQ-SP.} One Thompson draw of each worker's quality from its Beta$(1,1)$ posterior per round; repeated selection of the feasible pair with the smallest ratio of distance to sampled quality (the paper's shortest-path step reduces to this), with the paper's default balance parameter of zero; distances are recomputed after a worker moves, because the paper's multiplicative update divides by zero for point tasks; the privacy component does not affect decisions and is omitted.
+\blocktitle{Fixed-spending Branin2.} Seed 34703001 is in the second replication batch only. Its two relevant regrets were 0.33385 (proposed) and 0.00268 (reuse), a difference of $+0.33118$ in standardized utility. It was identified after comparing the two trajectories. In the new batch, omitting it leaves 8 wins and 3 losses, with mean difference $-0.0238$ and interval $[-0.0501,0.0076]$. In the pooled replications, the same omission leaves 16 wins and 7 losses, with mean difference $-0.0333$ and interval $[-0.0622,-0.0052]$. The complete 24-pair estimate is $-0.0181$ with interval $[-0.0549,0.0250]$. Although omitting any single seed from the 24 keeps the mean negative (range $[-0.0333,-0.0110]$), only the prespecified complete-sample comparison addresses the original seed population without outcome-based selection. The pointwise intervals are unadjusted for the adaptive extension or for choosing this deletion.
 
-\textbf{IMNS.} Exp3.M with dependent rounding selects $\lceil wr/c\rceil$ workers per round with the paper's noise-free learning rate. Weights are initialised once and the standard Exp3.M cap is used; as printed, the algorithm resets the weights every round and its cap can yield probabilities above one. Selected workers take their nearest tasks and unfilled slots go to the nearest other workers, because every task must be served. Pricing is omitted.
+\blocktitle{Why retain both comparisons?} Each requested deletion uses the same seed across all available arms. The Hartmann6 deletion weakens the apparent benefit of spending more than simple reuse; the Branin2 deletion strengthens it. There was no independently specified numerical-failure or invalid-input criterion that excluded either pair. Deleting other runs by perceived similarity would change the target population without defining a reproducible rule. We retain the other seeds, including Hartmann6 34701010, and give the individual Branin2 results on the next page.
 
-\textbf{STA.} Tasks are released in random order and each slot goes to the available worker with the highest entropy-weighted suitability of reliability and distance; reliability is the Laplace-smoothed agreement rate. Only the entropy-weighting branch is implemented: the rule tables of the fuzzy branch are in an online appendix we could not obtain.
+\newpage
+\section{Branin2 paired endpoints and reproducibility}
+\noindent\textbf{Table S4.} All post-screening Branin2 terminal regrets at $\lambda=8$ and budget 1740. The first 12 rows are the first replication, the next 12 the extension. The final column is the within-seed comparison used in the bootstrap. The sensitivity analysis removes the entire row for 34703001.
+\begin{center}\small
+\begin{tabular}{rrrrrr}\toprule
+Seed & Proposed & Simple reuse & Analytic EUBO & qEUBO & Difference\\\midrule
+34702000 & 0.0361 & 0.0416 & 0.2061 & 0.2061 & $-0.0055$ \\
+34702001 & 0.0378 & 0.0558 & 0.0385 & 0.0308 & $-0.0180$ \\
+34702002 & 0.2306 & 0.2075 & 0.2233 & 0.1702 & $+0.0231$ \\
+34702003 & 0.0258 & 0.2072 & 0.0391 & 0.0050 & $-0.1814$ \\
+34702004 & 0.0622 & 0.1382 & 0.2061 & 0.2349 & $-0.0760$ \\
+34702005 & 0.1172 & 0.0504 & 0.1411 & 0.1674 & $+0.0668$ \\
+34702006 & 0.0315 & 0.1681 & 0.0055 & 0.2837 & $-0.1367$ \\
+34702007 & 0.0789 & 0.0149 & 0.0160 & 0.3462 & $+0.0639$ \\
+34702008 & 0.0121 & 0.1536 & 0.3279 & 0.3069 & $-0.1414$ \\
+34702009 & 0.1383 & 0.1060 & 0.0747 & 0.0913 & $+0.0324$ \\
+34702010 & 0.0564 & 0.1837 & 0.0460 & 0.0346 & $-0.1273$ \\
+34702011 & 0.0330 & 0.0363 & 0.2050 & 0.2061 & $-0.0033$ \\
+34703000 & 0.0087 & 0.0010 & 0.0337 & 0.3339 & $+0.0076$ \\
+34703001 & 0.3339 & 0.0027 & 0.0201 & 0.0709 & $+0.3312$ \\
+34703002 & 0.0446 & 0.1055 & 0.0502 & 0.1841 & $-0.0609$ \\
+34703003 & 0.0093 & 0.0582 & 0.1303 & 0.0403 & $-0.0490$ \\
+34703004 & 0.0832 & 0.1262 & 0.2091 & 0.2061 & $-0.0430$ \\
+34703005 & 0.1025 & 0.1333 & 0.0701 & 0.1119 & $-0.0308$ \\
+34703006 & 0.0307 & 0.0541 & 0.0400 & 0.0305 & $-0.0234$ \\
+34703007 & 0.1480 & 0.2061 & 0.0380 & 0.3986 & $-0.0581$ \\
+34703008 & 0.3339 & 0.2377 & 0.0418 & 0.1638 & $+0.0961$ \\
+34703009 & 0.0648 & 0.0308 & 0.0429 & 0.4228 & $+0.0340$ \\
+34703010 & 0.0819 & 0.1299 & 0.1781 & 0.0352 & $-0.0479$ \\
+34703011 & 0.1052 & 0.1914 & 0.1196 & 0.2029 & $-0.0862$ \\
+\bottomrule\end{tabular}\end{center}
+Compute each paired difference before resampling. For a sample of size $n$, draw $n$ seed indices uniformly with replacement, compute their mean difference, repeat 100,000 times, and take the 2.5th and 97.5th percentiles. The extension and requested deletions use NumPy's default generator initialized at 20261129 for each contrast. The first replication retains its archived interval from the original two-task draw sequence. Raw Hartmann6 risk diagnostics retain their original paired bootstrap intervals and sign conventions as translated in Table S3.
 
-\textbf{TDSG-TSF.} Each task recruits the feasible workers with the highest trust; each task is verified independently with probability equal to the budget share, up to the budget; a verified task adopts the truth and the others the trust-weighted vote; successes and failures are counted against the adopted label and trust is updated at the end of the round. Forced changes: feasibility constraints, the nearest worker among equal trust, and a weighted plurality for more than two classes.
-
-\textbf{LMCrowd.} Tasks are selected by the entropy of their vote shares; verified labels replace the task labels and are not used to update worker estimates. The paper does not specify its model of dependence between tasks; we treat tasks as independent.
-
-\section{Datasets and Planning Time}
-
-\begin{table}[H]
-\centering\small
-\caption{Label sets: classes, worker profiles, and mean one-coin accuracy of the profiles.}
-\label{tab:data}
-\input{generated/tab_data.tex}
-\end{table}
-
-\begin{table}[H]
-\centering\small
-\caption{Planning time per round (seconds, development sets, travel rate 1).}
-\label{tab:scale}
-\input{generated/tab_scale.tex}
-\end{table}
-
-\section{Additional Experimental Results}
-
-\begin{table}[H]
-\centering\small\setlength{\tabcolsep}{3pt}
-\caption{Theorem~\ref{main-thm:affine} on real label sets: slope of the agreement rate on true accuracy, predicted slope, and mean absolute error of the predicted agreement rate against reading agreement as accuracy.}
-\label{tab:real}
-\input{generated/tab_real.tex}
-\end{table}
-
-\begin{table}[H]
-\centering\small
-\caption{Table~\ref{main-tab:literature} under majority vote for \ReVO{} and each baseline's own output rule.}
-\label{tab:literatureown}
-\input{generated/tab_literature_own.tex}
-\end{table}
-
-\begin{table}[H]
-\centering\small
-\caption{Ablation of the two-answer look-ahead (budget of three units per task; fresh seeds).}
-\label{tab:lookahead}
-\input{generated/tab_lookahead.tex}
-\end{table}
-
-\begin{table}[H]
-\centering\small
-\caption{Table~\ref{main-tab:adaptive} under majority vote (verified tasks set to the truth).}
-\label{tab:adaptivemv}
-\input{generated/tab_adaptive_mv.tex}
-\end{table}
-
-\subsection{Verification under the original output rules}
-
-\begin{table}[H]
-\centering\small
-\caption{As Table~\ref{main-tab:verify}, with majority vote for our method and each baseline's own output rule.}
-\label{tab:verifyown}
-\input{generated/tab_verify_own.tex}
-\end{table}
-
-\subsection{Additional budgets and city layouts}
-
-\begin{table}[H]
-\centering\small\setlength{\tabcolsep}{2pt}
-\caption{\ReVO{} at budgets of two (top) and four (bottom) units per task.}
-\label{tab:budget}
-\input{generated/tab_adaptive_b2.tex}
-
-\vspace{4pt}
-\input{generated/tab_adaptive_b4.tex}
-\end{table}
-
-\begin{table}[H]
-\centering\small\setlength{\tabcolsep}{2pt}
-\caption{\ReVO{} on Foursquare layouts, New York (top) and Tokyo (bottom); budget of three units per task.}
-\label{tab:city}
-\input{generated/tab_adaptive_nyc.tex}
-
-\vspace{4pt}
-\input{generated/tab_adaptive_tky.tex}
-\end{table}
-
-\begin{table}[H]
-\centering\small\setlength{\tabcolsep}{2pt}
-\caption{Travel-inclusive budgets on the New York layout ($\rho$ per km; budget $3+3\rho$ per task).}
-\label{tab:travelnyc}
-\input{generated/tab_travel_nyc.tex}
-\end{table}
-
-\subsection{Allocation, replay, and worker-pool stress tests}
-
-\begin{table}[H]
-\centering\small\setlength{\tabcolsep}{2.5pt}
-\caption{What \ReVO{} buys, by expert cost.}
-\label{tab:adaptiveuse}
-\input{generated/tab_adaptive_use.tex}
-\end{table}
-
-\begin{table}[H]
-\centering\small\setlength{\tabcolsep}{4pt}
-\caption{Replayed real answers (seven test sets; budget of three units per task): accuracy (\%) and paired differences.}
-\label{tab:replay}
-\input{generated/tab_replay.tex}
-\end{table}
-
-\begin{table}[H]
-\centering\small\setlength{\tabcolsep}{4pt}
-\caption{\ReVO{} with harder worker pools (budget of three units per task): accuracy (\%) and paired differences.}
-\label{tab:scenarios}
-\input{generated/tab_scenarios.tex}
-\end{table}
-
+The \href{https://github.com/zhaoriguo/RL/tree/864c47995b69cc69a354b19d90c52a16b0604e5c/kbs_pbo}{archived replication package} includes seed-level endpoints for the confirmation, reuse-risk experiment and post-screening replications, price-screen cell summaries, and source-summary SHA-256 digests. The exhibit script reconstructs the price and replication tables and the paired plot from those data; it requires NumPy and Matplotlib. The source archive preserves the original sample membership. The calculations use full-precision endpoints before rounding for display.
 \end{document}
