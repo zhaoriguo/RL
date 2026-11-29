@@ -1,0 +1,49 @@
+{
+  "branin2": {
+    "start": 34811000,
+    "n": 12,
+    "price": 8
+  },
+  "hartmann6": {
+    "start": 34812000,
+    "n": 8,
+    "price": 4
+  },
+  "controls": [
+    "full",
+    "reuse"
+  ],
+  "branin_conditions": [
+    "allow_cached",
+    "no_gain_floor",
+    "no_price_cap",
+    "gain_only",
+    "cheapest",
+    "zero_loss",
+    "quarter_loss",
+    "no_local",
+    "no_cross",
+    "sites64",
+    "gh12",
+    "blind_price",
+    "low_noise",
+    "high_noise",
+    "larger_budget"
+  ],
+  "paired_reuse": [
+    "low_noise",
+    "high_noise",
+    "larger_budget"
+  ],
+  "hartmann_conditions": [
+    "allow_cached",
+    "no_gain_floor",
+    "cheapest",
+    "no_cross"
+  ],
+  "budget": 1740,
+  "larger_budget": 2000,
+  "feedback": 10,
+  "noise": 0.1619,
+  "analysis": "Exploratory one-factor interventions on matched seeds. All outcomes retained; report mean paired difference and descriptive bootstrap intervals (100000, numpy RNG 20261129 reset per contrast). Perturbed environments use equally perturbed simple reuse as additional comparator. Never pool with earlier replications."
+}

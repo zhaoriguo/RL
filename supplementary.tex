@@ -15,7 +15,7 @@
 \renewcommand{\theequation}{S\arabic{equation}}
 \begin{document}
 \maketitle
-This supplement gives the controller derivation and records its implementation, test protocols, and individual feedback histories. Sections S1 and S2 specify the acquisition and stopping decisions. Sections S3--S5 report the complete price screen, the two post-hoc exclusions, and the post-screening Branin2 endpoints.
+This supplement gives the controller derivation and records its implementation, test protocols, and individual feedback histories. Sections S1 and S2 specify the acquisition and stopping decisions. Sections S3--S5 report the price screen, the two post-hoc exclusions and the post-screening Branin2 endpoints. The final sections document all auxiliary interventions and their paired outcomes.
 \section{Decision gain and local safeguards}
 Under the fitted Gaussian posterior, let $D=f(a)-f(b)$ and $P(Y=1\mid f,q)=\sigma(D)$. For a possible recommendation $x$, the weighted mean following a win is
 \[
@@ -143,4 +143,105 @@ Seed & Proposed & Simple reuse & Analytic EUBO & qEUBO & Difference\\\midrule
 Compute each paired difference before resampling. For a sample of size $n$, draw $n$ seed indices uniformly with replacement, compute their mean difference, repeat 100,000 times, and take the 2.5th and 97.5th percentiles. The extension and requested deletions use NumPy's default generator initialized at 20261129 for each contrast. The first replication retains its archived interval from the original two-task draw sequence. Raw Hartmann6 risk diagnostics retain their original paired bootstrap intervals and sign conventions as translated in Table S3.
 
 The \href{https://github.com/zhaoriguo/RL/tree/864c47995b69cc69a354b19d90c52a16b0604e5c/kbs_pbo}{archived replication package} includes seed-level endpoints for the confirmation, reuse-risk experiment and post-screening replications, price-screen cell summaries, and source-summary SHA-256 digests. The exhibit script reconstructs the price and replication tables and the paired plot from those data; it requires NumPy and Matplotlib. The source archive preserves the original sample membership. The calculations use full-precision endpoints before rounding for display.
+\newpage
+\section{Implementation details for the additional experiments}
+The 15 interventions use one immutable list of cases and seeds. The full-control implementation reconstructs the same reference, pool and gain calculation as the price-aware policy. We replayed the original Branin2 seed 34702000 as a software control before analyzing new endpoints. All purchased action coordinates matched and the terminal regret agreed within $10^{-8}$ (30 purchased labels, standardized regret 0.03605). This historical check contributes no observations to the new contrasts.
+
+\blocktitle{Independent experimental units.} On Branin2, a block contains the full and simple-reuse controls, twelve decision interventions, and two policies at each of three changed operating conditions, for 20 trajectories per seed. On Hartmann6 a block contains the full and simple-reuse controls and four structural interventions, for six trajectories per seed. Accordingly the design requires $12(20)+8(6)=288$ completed trajectories, with no substitutions for successful or unsuccessful outcomes. The nominal auxiliary results are kept separate from the earlier fixed-budget study because selection of the task and price preceded both sets of additional runs.
+
+\blocktitle{Acquisition variants.} A1 admits pairs of previously produced endpoints as nonreference substitutes. A2 and A3 each remove precisely one feasibility test. In A4 and A5 the feasible pool matches the nominal construction at an identical history; only the quantity maximized changes. In A6 zero positive EUBO shortfall is permitted, but a substitute at least as good as the numerical EUBO reference can still pass. In A7 the total allowance becomes 0.25 with the same per-round cap. In A8 the interpolation block is omitted; A9 removes the cross block. Both changes also alter the recommendation sites obtained from the pool. In A10 the independent Sobol set is truncated to 64 sites. In A11 only the moment-integration order changes. In A12 the selector uses a unit multiplier yet the ledger charges the benchmark's actual price. Each intervention can produce a different observation path and hence a different state at the next decision.
+
+\blocktitle{Noise and budget.} Simulated judgments use independently perturbed benchmark utilities. A13 uses Gumbel scale 0.08095, A14 scale 0.3238, and the nominal conditions use 0.1619. Initialization locations are shared across scales; under a different scale the paired outcome at an initial location may differ. Within each scale the two policies share the initial responses and per-step random streams. A15 increases the hard total budget to 2000, allowing more affordable rounds under the same 8-fold candidate tariff. In this condition, 260 additional units do not translate to a fixed number of labels because candidate charges depend on actions.
+
+\blocktitle{Interpretation of the path diagnostic.} Each purchased path is the ordered sequence of pairs. The change count compares path hashes under the intervention and control, including the length of the sequence. It therefore detects a different stopping index as well as a different pair at a common round. It excludes the unpurchased final proposal. Identical paths with shared labels, fitting streams and terminal evaluation give identical regret. Different paths can still recommend the same maximizer. The endpoint table retains exact numerical ties without an outcome-dependent equivalence margin.
+
+\blocktitle{Paired bootstrap.} Let $d_i$ be the intervention regret minus comparator regret for seed $i$. For each task and intervention, the percentile interval uses the 2.5th and 97.5th percentiles of 100,000 means of $n$ resampled differences, with NumPy's generator reset to 20261129 for each contrast. For A13--A15 the comparator is the simple-reuse policy under the changed condition; for A1--A12 it is the full policy under nominal conditions. Interventions sharing a control are correlated. We do not count individually favorable endpoints as independent demonstrations of superiority.
+
+\blocktitle{Auditable outputs.} The accompanying auxiliary package contains the fixed case list, run driver, endpoint-level results, analysis and figure-generation scripts, and posterior-check summaries. The driver uses the historical study environment for fitting, initialization and terminal evaluation. Compact endpoints include initial-data and action-path hashes, costs, number of distinct points, final regret and the proposed cost of the refused query. The accompanying archive contains every purchased action and simulated response in the new suite, the refused cost, and the simulation modules required to rerun the suite. Data and replay instructions are available in the \href{https://github.com/zhaoriguo/RL/tree/main/experiments/tcyb_aux}{experiment repository}. Numerical verification on the six development states uses adaptive integration for the two response moments; the same finite site sets are used for the moment bound and the displayed gain errors.
+\clearpage\setcounter{table}{4}\renewcommand{\thetable}{S\arabic{table}}\renewcommand{\thefigure}{S\arabic{figure}}\section{Complete auxiliary outcomes and trajectory changes}
+
+Each entry is computed from complete paired trajectories. On Branin2 all twelve seed blocks contribute to every contrast. The Hartmann6 replication uses eight seed blocks with its own raw utility scale. In the structural comparisons a positive difference means that modifying the controller increased regret. W/T/L counts refer to lower, exactly equal and higher regret for the modified controller relative to the full policy. Change counts compare ordered purchased queries, including their number.
+
+\begin{table}[!ht]\centering\small
+\caption{Structural interventions on Branin2 at candidate multiplier 8.}
+\begin{tabular}{llrrrrr}\toprule
+ID & Intervention & Mean regret & Difference & Paired 95\% interval & W/T/L & Changed\\\midrule
+A1 & Allow cached-only pairs & 0.0680 & -0.0188 & $[-0.0582, 0.0163]$ & 8/1/3 & 12\\
+A2 & Remove gain floor & 0.0955 & 0.0087 & $[-0.0560, 0.0787]$ & 4/1/7 & 11\\
+A3 & Remove price cap & 0.1092 & 0.0224 & $[0.0000, 0.0535]$ & 0/9/3 & 4\\
+A4 & Rank by gain alone & 0.1018 & 0.0150 & $[-0.0018, 0.0339]$ & 3/3/6 & 9\\
+A5 & Rank by lowest cost & 0.1168 & 0.0300 & $[-0.0078, 0.0869]$ & 4/6/2 & 6\\
+A6 & Zero loss allowance & 0.1011 & 0.0143 & $[-0.0337, 0.0605]$ & 4/0/8 & 12\\
+A7 & Halve loss allowance & 0.0858 & -0.0010 & $[-0.0037, 0.0008]$ & 1/10/1 & 2\\
+A8 & Remove local proposals & 0.1191 & 0.0323 & $[-0.0001, 0.0710]$ & 4/2/6 & 11\\
+A9 & Remove cross-pairs & 0.1171 & 0.0303 & $[-0.0405, 0.1069]$ & 6/0/6 & 12\\
+A10 & Use 64 extra sites & 0.1057 & 0.0189 & $[-0.0027, 0.0519]$ & 1/8/3 & 4\\
+A11 & Use 12 quadrature nodes & 0.0956 & 0.0088 & $[-0.0227, 0.0475]$ & 3/7/2 & 5\\
+A12 & Select at unit tariff & 0.0790 & -0.0077 & $[-0.0255, 0.0037]$ & 2/8/2 & 4\\
+\bottomrule\end{tabular}\end{table}
+
+\begin{table}[!ht]\centering\small
+\caption{Four structural interventions repeated on raw Hartmann6 at multiplier 4.}
+\begin{tabular}{llrrrrr}\toprule
+ID & Intervention & Mean regret & Difference & Paired 95\% interval & W/T/L & Changed\\\midrule
+A1 & Allow cached-only pairs & 0.2997 & 0.0486 & $[-0.0598, 0.2281]$ & 4/2/2 & 6\\
+A2 & Remove gain floor & 0.4514 & 0.2003 & $[-0.0177, 0.4423]$ & 3/0/5 & 8\\
+A5 & Rank by lowest cost & 0.3513 & 0.1002 & $[-0.0649, 0.3163]$ & 4/0/4 & 8\\
+A9 & Remove cross-pairs & 0.3528 & 0.1017 & $[-0.0637, 0.3416]$ & 4/0/4 & 8\\
+\bottomrule\end{tabular}\end{table}
+
+\blocktitle{Accounting for the effects.} Mean terminal regret, number of paid judgments, number of different physical alternatives, and accumulated surrogate loss are different quantities. Each row below includes the 24 initialization judgments and their points in its judgment and cache columns. Unspent cash is the mean residual after refusal of the next selected query. The loss column accumulates positive standardized EUBO shortfall only on purchased adaptive queries. The simple-reuse comparator maintains no such ledger.
+
+\begin{table}[!ht]\centering\small
+\caption{Mean resource use for the two nominal controls and all structural variants on Branin2.}
+\begin{tabular}{lrrrrr}\toprule
+Controller & Judgments & Distinct points & Unspent cash & Substitutions & Loss\\\midrule
+Full controller & 30.75 & 57.00 & 24.73 & 5.08 & 0.1403\\
+Simple reuse & 32.25 & 56.25 & 19.95 & --- & ---\\
+Allow cached-only pairs & 35.25 & 55.67 & 16.50 & 10.17 & 0.3400\\
+Remove gain floor & 33.00 & 57.42 & 18.11 & 8.33 & 0.2377\\
+Remove price cap & 30.42 & 56.75 & 33.72 & 5.25 & 0.1472\\
+Rank by gain alone & 30.58 & 57.67 & 17.00 & 5.42 & 0.1496\\
+Rank by lowest cost & 30.58 & 56.50 & 24.48 & 4.58 & 0.0812\\
+Zero loss allowance & 28.58 & 56.83 & 48.67 & 0.17 & 0.0000\\
+Halve loss allowance & 30.67 & 57.00 & 25.27 & 5.00 & 0.1284\\
+Remove local proposals & 31.08 & 57.08 & 19.99 & 4.08 & 0.1154\\
+Remove cross-pairs & 28.83 & 57.58 & 36.00 & 3.25 & 0.0880\\
+Use 64 extra sites & 31.00 & 56.83 & 22.20 & 4.92 & 0.1467\\
+Use 12 quadrature nodes & 31.33 & 57.25 & 22.03 & 5.58 & 0.1484\\
+Select at unit tariff & 30.58 & 56.92 & 24.57 & 5.08 & 0.1440\\
+\bottomrule\end{tabular}\end{table}
+
+\clearpage\section{Operating conditions and individual differences}
+
+Both controllers were run again under each changed environment. Positive differences in the next table mean higher regret for the full controller than for simple reuse. The two policies may stop after different numbers of paid queries on the same seed. Nominal outcomes in this table are the controls from the auxiliary suite; the earlier replications appear in Section S5.
+
+\begin{table}[!ht]\centering\small
+\caption{Final Branin2 recommendations under matched feedback noise and total budgets.}
+\begin{tabular}{lrrrrrr}\toprule
+Condition & Full & Reuse & Full $-$ reuse & Paired 95\% interval & Full wins & Labels F/R\\\midrule
+Nominal & 0.0868 & 0.1592 & -0.0725 & $[-0.1316, -0.0113]$ & 8 & 30.75/32.25\\
+Half noise & 0.0456 & 0.0767 & -0.0311 & $[-0.0670, 0.0019]$ & 8 & 31.25/33.17\\
+Double noise & 0.1672 & 0.1832 & -0.0161 & $[-0.1197, 0.0803]$ & 6 & 31.92/33.33\\
+Budget 2000 & 0.0950 & 0.1243 & -0.0292 & $[-0.1037, 0.0569]$ & 8 & 36.58/38.33\\
+\bottomrule\end{tabular}\end{table}
+
+\begin{figure}[!ht]\centering
+\includegraphics[width=.84\textwidth]{figures/tcyb_stress.pdf}
+\caption{Branin2 at candidate multiplier 8. Bars report mean regret and mean purchased judgments across twelve matched seeds under each operating condition. Both policies receive the same initial design and simulated noise scale in each comparison.}\end{figure}
+
+\blocktitle{Nominal Hartmann6 controls.} The full controller and simple reuse produced mean raw regrets of 0.2511 and 0.2843, respectively. Their paired difference (full minus reuse) was -0.0333 with interval $[-0.1132, 0.0430]$. Mean label counts were 60.00 and 73.62, respectively. These eight pairs belong to the new mechanism study.
+
+\clearpage\subsection{Individual decision paths on Branin2}
+\begin{figure}[!ht]\centering
+\includegraphics[width=.94\textwidth]{figures/tcyb_seedmap.pdf}
+\caption{Each cell is one seed-level terminal regret difference (variant minus full). Green denotes a lower regret for the variant and orange a higher regret. Dots mark identical purchased trajectories. The symmetric color scale is linear within $\pm0.002$ and logarithmic farther from zero. All 144 effects are shown with their original signs.}\end{figure}
+
+\blocktitle{Reading the paired display.} A large absolute difference confined to one column contributes one twelfth of its magnitude to the row mean. Similar effects in one seed across different rows share the same nominal control and cannot be counted as multiple independent observations. The numerical table supplies exact aggregated contrasts where color alone would obscure small effects.
+
+\blocktitle{Where purchased trajectories first differ.} We matched each intervention with the full controller in chronological order from the shared initialization. For all 144 nominal structural pairs we checked equality of every simulated label on the common action prefix. We classified a departure as a different pair at a common paid step or as termination of one path while its partner continued. This distinction is stronger than a hash difference because it identifies the first observable consequence of the intervention.
+
+Across the 144 paired comparisons, 52 shared the entire purchased path, 3 first differed because one stopped, and 89 purchased different queries at a shared step. Among pairs in the last category the median first departure occurred at adaptive step 2, counting the first purchase after initialization as step one. Multiple rows reuse the same nominal controller; these counts describe the design and are not independent observations.
+
+\blocktitle{A trace with the cross-pair block removed.} For illustration we chose the lowest-numbered seed for which both controllers bought a different pair at the same step. This selection uses the action path only. For seed 34811000 the controllers diverged at the first paid adaptive query after their shared initialization. At that purchase the full policy chose pool index 52 at cost 41.79, with estimated gain 0.36981 over its finite recommendation set. Removing cross-pairs selected index 0 at cost 64.97 and gain 0.36576 over the modified set. The numerical index labels positions in the respective pools. The resulting trajectories bought 32 and 28 judgments in total, with final regrets 0.0406 and 0.0871. The gain at the first departure is a local expectation; subsequent feedback and stopping jointly determine that final difference.
 \end{document}
